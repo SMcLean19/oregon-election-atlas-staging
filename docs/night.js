@@ -147,7 +147,6 @@ function nightTip(ev, d) {
     const r = d.race;
     ntip.append(nel('b', O.pcls(r.status === 'called' ? r.winner_party : r.leader_party),
       r.status === 'called' ? `${r.winner} (${r.winner_party}) wins` : r.status === 'counting' ? `${r.leader} (${r.leader_party}) leads by ${r.margin_pct ?? 0}` : 'Waiting for results'));
-    if (r.status === 'counting') ntip.append(nel('div', 'muted', `About ${r.pct_in_est}% counted`));
     if (r.flip) ntip.append(nel('div', '', `Flip: ${r.flip}`));
     const ml = O.moneyLine && O.moneyLine(r.chamber, r.district);
     if (ml) ntip.append(nel('div', 'muted', `Raised: ${ml}`));
@@ -263,7 +262,6 @@ function seatTip(ev, d, ch) {
     else if (r.status === 'counting') tip.append(nel('b', O.pcls(r.leader_party), `${r.leader} (${r.leader_party}) leads by ${r.margin_pct ?? 0} pts`));
     else tip.append(nel('div', 'muted', 'Waiting for results'));
     for (const x of res) if (x.pct != null) tip.append(nel('div', '', `${x.candidate} (${x.party}) ${x.pct.toFixed(1)}%`));
-    if (r.status === 'counting') tip.append(nel('div', 'muted', `About ${r.pct_in_est}% counted`));
     if (r.field === 1) tip.append(nel('div', 'muted', 'Unopposed'));
     const ml = O.moneyLine && O.moneyLine(r.chamber, r.district);
     if (ml) tip.append(nel('div', 'muted', `Raised: ${ml}`));
@@ -285,7 +283,7 @@ function raceCard(r, big) {
   const top = nel('div', 'top');
   top.append(nel('span', 'name', r.label));
   const chip = nel('span', 'oea-chip ' + (r.status === 'called' ? (r.winner_party === 'D' ? 'd' : r.winner_party === 'R' ? 'r' : 't') : ''),
-    r.status === 'called' ? (r.flip ? `Flip · ${r.winner_party} win` : `Called · ${r.winner_party}`) : r.status === 'counting' ? `~${r.pct_in_est}% counted` : 'Too early');
+    r.status === 'called' ? (r.flip ? `Flip · ${r.winner_party} win` : `Called · ${r.winner_party}`) : r.status === 'counting' ? 'Counting' : 'Too early');  // no est. % counted (Scott, Nov 3)
   nmark(chip, 'live_races', 'status', { race_id: r.race_id });
   top.append(chip);
   c.append(top);
@@ -384,7 +382,6 @@ function drawNightDetail() {
   const dl = nel('dl', 'oea-kv');
   const kv = (k, f, v) => { if (v === '' || v == null) return; dl.append(nel('dt', '', k)); const dd = nel('dd'); dd.append(nmark(nel('span', '', String(v)), 'live_races', f, { race_id: r.race_id })); dl.append(dd); };
   kv('Votes counted', 'votes_counted', r.votes_counted ? O.fmt(r.votes_counted) : '');
-  kv('Estimated counted', 'pct_in_est', r.status === 'counting' ? `About ${r.pct_in_est}%` : '');
   kv('Why it was called', 'call_reason', r.call_reason);
   kv('Called at', 'called_at', r.called_at ? (r.call_reason === 'Unopposed' ? 'Poll close' : `${tfmt(r.called_at)}, ${tdate(r.called_at)}`) : '');
   P.append(dl);
@@ -427,7 +424,7 @@ function drawFeed() {
     const av = nel('div', 'av', 'OA');
     const body = nel('div', 'body');
     const meta = nel('div', 'meta');
-    meta.append(nel('b', '', 'Atlas Desk'), nel('span', 'muted', ` @OregonAtlasDesk · ${tfmt(p.at)}`));
+    meta.append(nel('b', '', 'Atlas Desk'), nel('span', 'muted', ` @OregonAtlasDesk · ${window.OEA_ARCHIVE ? tdate(p.at) + ', ' : ''}${tfmt(p.at)}`));
     if (p.kind !== 'info') meta.append(nel('span', 'kind', KIND[p.kind] || p.kind));
     const txt = nmark(nel('p', 'txt', p.text), 'live_feed', 'text', { id: p.id });
     body.append(meta, txt);
@@ -446,12 +443,12 @@ function drawStatus() {
   box.replaceChildren();
   const st = (O.rows('live_status') || [])[0];
   if (!st) return;
-  const phase = { waiting: 'Polls close at 8:00 PM PT · Nov 3', live: 'Live results', rehearsal: 'Rehearsal', counting: 'Counting continues', final: 'Final unofficial results', certified: 'Certified' }[st.phase] || st.phase;
-  const b = nmark(nel('span', 'oea-chip ' + (st.phase === 'live' ? 'r live' : st.phase === 'rehearsal' ? 't' : ''), phase), 'live_status', 'phase', { id: 'now' });
+  const phase = { waiting: 'Polls close at 8:00 PM PT · Nov 3', live: window.OEA_ARCHIVE ? 'Unofficial results' : 'Live results', rehearsal: 'Rehearsal', counting: 'Counting continues', final: 'Final unofficial results', certified: 'Certified' }[st.phase] || st.phase;
+  const b = nmark(nel('span', 'oea-chip ' + (st.phase === 'live' && !window.OEA_ARCHIVE ? 'r live' : st.phase === 'rehearsal' ? 't' : ''), phase), 'live_status', 'phase', { id: 'now' });
   box.append(b);
-  if (st.as_of) box.append(nmark(nel('span', '', `Updated ${tfmt(st.as_of)}`), 'live_status', 'as_of', { id: 'now' }));
+  if (st.as_of) box.append(nmark(nel('span', '', `Updated ${window.OEA_ARCHIVE ? tdate(st.as_of) + ', ' : ''}${tfmt(st.as_of)}`), 'live_status', 'as_of', { id: 'now' }));
   if (st.ballots_counted) box.append(nmark(nel('span', '', `${O.fmt(st.ballots_counted)} ballots counted`), 'live_status', 'ballots_counted', { id: 'now' }));
-  box.append(nel('span', 'muted', 'Checks the Secretary of State every 15 minutes from 8:00 PM'));
+  box.append(nel('span', 'muted', window.OEA_ARCHIVE ? 'Saved from election night and the days of counting after it' : 'Checks the Secretary of State every 15 minutes from 8:00 PM'));
   O.$('#night-rehearsal').hidden = st.phase !== 'rehearsal';
 }
 

@@ -82,6 +82,7 @@ dash.calc('district_summary', {
     }
     const last = {};
     for (const r of race_results) {
+      if (window.OEA_ARCHIVE && r.year === 2026) continue;
       const k = `${r.chamber}-${r.district}`;
       if (!last[k] || r.year > last[k].year) last[k] = { year: r.year, rows: [] };
       if (r.year === last[k].year) last[k].rows.push(r);

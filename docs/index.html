@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Oregon Election Atlas</title>
-<meta name="description" content="An independent tracker of Oregon elections: unofficial election night results, district maps, voter registration and past results.">
+<meta name="description" content="An independent tracker of Oregon elections: district maps, voter registration, past results and an archive of election night results.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap">
@@ -53,10 +53,20 @@ html, body { margin: 0; background: var(--color-bg); color: var(--color-fg); fon
 [hidden] { display: none !important; }
 .dash-skeleton { display: inline-block; min-width: 6rem; height: .9em; border-radius: 4px; background: var(--color-border-line); color: transparent !important; }
 a:focus-visible, button:focus-visible { outline: 2px solid #2f69c0; outline-offset: 2px; }
+.pub-archive { display: grid; gap: var(--cds-gap-sm); padding: var(--cds-pad-md) var(--cds-pad-lg); margin-bottom: var(--cds-gap-md);
+  border: 1px solid var(--color-border-line); border-radius: var(--cds-radius); background: var(--color-panel); }
+.pub-archive-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--cds-gap-sm) var(--cds-gap-md); }
+.pub-archive label { display: flex; align-items: center; gap: var(--cds-gap-sm); font-weight: 600; }
+.pub-archive select { font: inherit; padding: 4px 8px; border-radius: 6px; border: 1px solid var(--cds-border); background: var(--color-panel); color: var(--color-fg); }
+.pub-archive input[type=range] { flex: 1 1 220px; min-width: 0; accent-color: var(--color-fg); }
+.pub-archive #arch-label { font-variant-numeric: tabular-nums; color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); }
+.pub-archive .note { color: var(--color-fg-muted); font-size: var(--cds-font-size-caption); margin: 0; }
+.pub-archive .oea-btn { min-width: 4.5rem; }
 </style>
+<script>window.OEA_ARCHIVE = true;</script>
 </head>
 <body>
-<div role="alert" style="background:#5b2a86;color:#fff;font:600 15px/1.45 system-ui,sans-serif;padding:10px 16px;text-align:center;position:sticky;top:0;z-index:50">SIMULATION: this is a test run with made-up numbers. These are not real election results, and no votes have been counted. Real results begin after polls close at 8:00 PM on November 3.</div><div class="pub-banner" id="pub-banner" role="note"><div class="pub-banner-text"><b>Unofficial results.</b> Election night numbers come from the Oregon Secretary of State’s unofficial results at <a href="https://results.oregonvotes.gov" target="_blank" rel="noopener">results.oregonvotes.gov</a>. Race calls are this site’s own projections, not official results. <span id="pub-checked"></span></div><button type="button" class="pub-banner-x" id="pub-banner-x" aria-label="Close this notice">&times;</button></div>
+<div class="pub-banner" id="pub-banner" role="note"><div class="pub-banner-text"><b>Unofficial results.</b> Election night numbers come from the Oregon Secretary of State’s unofficial results at <a href="https://results.oregonvotes.gov" target="_blank" rel="noopener">results.oregonvotes.gov</a>. Race calls are this site’s own projections, not official results. <span id="pub-checked"></span></div><button type="button" class="pub-banner-x" id="pub-banner-x" aria-label="Close this notice">&times;</button></div>
 <script>
 (function () {
   var KEY = 'oea-banner-closed-v2', banner = document.getElementById('pub-banner');
@@ -306,9 +316,9 @@ path.dist.dim { opacity: .35; }
   </header>
 
   <nav class="oea-tabs" role="tablist" aria-label="Sections">
-    <button class="oea-tab" role="tab" id="tab-night" data-tab="night" aria-selected="true">Election Night</button>
-    <button class="oea-tab" role="tab" id="tab-map" data-tab="map" aria-selected="false">District explorer</button>
+    <button class="oea-tab" role="tab" id="tab-map" data-tab="map" aria-selected="true">District explorer</button>
     <button class="oea-tab" role="tab" id="tab-registration" data-tab="registration" aria-selected="false">Registration</button>
+    <button class="oea-tab" role="tab" id="tab-night" data-tab="night" aria-selected="false">Elections</button>
     <button class="oea-tab" role="tab" id="tab-methods" data-tab="methods" aria-selected="false">About</button>
   </nav>
 
@@ -331,7 +341,7 @@ path.dist.dim { opacity: .35; }
     </label>
   </div>
 
-  <section id="map" class="oea-page" hidden>
+  <section id="map" class="oea-page">
     <div class="oea-card oea-seats-card" id="seats-card" data-source="district_summary officeholders">
       <div class="oea-panel-head">
         <h3 id="seats-title">Makeup of the chamber</h3>
@@ -373,7 +383,20 @@ path.dist.dim { opacity: .35; }
     </div>
   </section>
 
-  <section id="night" class="oea-page">
+  <section id="night" class="oea-page" hidden>
+    <div class="pub-archive" id="pub-archive">
+      <div class="pub-archive-row">
+        <label for="arch-pick">Election <select id="arch-pick"><option value="2026-general">2026 General · November 3</option></select></label>
+        <p class="note">Unofficial results until the Secretary of State certifies them. Race calls are this site’s own projections.</p>
+      </div>
+      <div class="pub-archive-row">
+        <button type="button" class="oea-btn" id="arch-play" aria-pressed="false">Play</button>
+        <input type="range" id="arch-slider" min="0" max="0" step="1" value="0" aria-label="Replay: choose an update from election night onward">
+        <span id="arch-label" aria-live="polite"></span>
+      </div>
+      <p class="note" id="arch-replay-note" hidden>Replay: the page as it stood at this update. Move the slider to the end for the latest count.</p>
+    </div>
+
     <div class="oea-ticker" role="marquee" aria-label="Results ticker: Democratic and Republican vote share in every race" data-source="live_races live_results">
       <span class="oea-ticker-tag">Unofficial results</span>
       <div class="oea-ticker-win"><div class="oea-ticker-track" id="night-ticker-track"></div></div>
@@ -494,7 +517,7 @@ path.dist.dim { opacity: .35; }
       <h3>About this site</h3>
       <p>The Oregon Election Atlas is an independent tracker of Oregon elections. It is not affiliated with the Oregon Secretary of State, any county elections office, or any news organization.</p>
       <h3>Election night results are unofficial</h3>
-      <p>Vote counts come from the Oregon Secretary of State’s unofficial results site, <a href="https://results.oregonvotes.gov" target="_blank" rel="noopener">results.oregonvotes.gov</a>, read about every 15 minutes from 8:00 PM on election night. Counties keep counting for days after the election, and results become official only when the Secretary of State certifies them. Always check the official site before relying on a number.</p>
+      <p>Vote counts come from the Oregon Secretary of State’s unofficial results site, <a href="https://results.oregonvotes.gov" target="_blank" rel="noopener">results.oregonvotes.gov</a>, read about every 15 minutes from 8:00 PM on election night and once a day while counting continued. The Elections tab keeps every update the site published; its replay slider steps through them in order. Counties keep counting for days after the election, and results become official only when the Secretary of State certifies them. Always check the official site before relying on a number.</p>
       <h3>How races are called here</h3>
       <p>Race calls on this site are its own projections, not official results and not calls by any news organization. A race is called when the leader cannot be caught: either the lead is larger than the estimated number of ballots still to be counted, or the runner-up would need at least 75% of the remaining ballots to catch up, and no projection is made before about 30% of the expected vote is counted. Races with a single candidate on the ballot are called when polls close. Calls are reviewed by a person before they are published and can be withdrawn if the count changes.</p>
       <p>The estimate of ballots still to be counted uses each district’s registered voters and statewide ballot returns, padded so that it errs on the side of waiting. It is an estimate; the share counted shown for each race is approximate.</p>
@@ -542,5 +565,6 @@ document.getElementById('pub-about').addEventListener('click', function (e) {
 <script src="calcs.js"></script>
 <script src="atlas.js"></script>
 <script src="night.js"></script>
+<script src="archive.js"></script>
 </body>
 </html>

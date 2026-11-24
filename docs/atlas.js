@@ -787,7 +787,7 @@ function resultsTable(ch, dist) {
   for (const y of years) {
     rr.filter((r) => r.year === y).sort((a, b) => b.votes - a.votes).forEach((r, i) => {
       const row = el('tr'); row.setAttribute('data-key', r.id);
-      row.append(el('td', 'muted', i === 0 ? String(y) : ''), el('td', '', r.candidate), el('td', pcls(r.party), r.party), el('td', 'n', fmt(r.votes)), el('td', 'n', pct(r.pct)));
+      row.append(el('td', 'muted', i === 0 ? String(y) + (y === 2026 && window.OEA_ARCHIVE ? ' (unofficial)' : '') : ''), el('td', '', r.candidate), el('td', pcls(r.party), r.party), el('td', 'n', fmt(r.votes)), el('td', 'n', pct(r.pct)));
       tb.append(row);
     });
   }
@@ -1058,7 +1058,7 @@ function drawHeader() {
   }
   const b = (f, v) => mark(el('b', '', String(v)), 'chamber_overview', f, { chamber: r.chamber });
   const name = CH[r.chamber].label;
-  if (window.OEA_PUBLIC) { p.append(`${name}: Democrats hold `, b('held_D', r.held_D), ' and Republicans ', b('held_R', r.held_R), ' of ', b('seats', r.seats), ' seats; ', b('up_2026', r.up_2026), ' are on the November 3 ballot.'); return; }
+  if (window.OEA_PUBLIC) { p.append(`${name}: Democrats hold `, b('held_D', r.held_D), ' and Republicans ', b('held_R', r.held_R), ' of ', b('seats', r.seats), ' seats; ', b('up_2026', r.up_2026), ' were on the November 3 ballot; see Elections for the results.'); return; }
   p.append(`${name}: Democrats hold `, b('held_D', r.held_D), ' of ', b('seats', r.seats), ' seats. ', b('competitive_up', r.competitive_up), ' of the ', b('up_2026', r.up_2026), ' seats on the November ballot rate Toss-up or Lean on the statewide-race baseline, and ', b('watch', r.watch), ' are trending competitive on registration.');
 }
 
@@ -1322,7 +1322,7 @@ $('#top-filter')?.addEventListener('click', (e) => {
 });
 
 dash.onData(drawAll);
-const named = location.hash.slice(1).replace(/^go-/, '') || (window.OEA_PUBLIC ? 'night' : '');
+const named = location.hash.slice(1).replace(/^go-/, '') || (window.OEA_PUBLIC && !window.OEA_ARCHIVE ? 'night' : '');
 if (['map', 'night', 'top', 'races', 'registration', 'money', 'methods'].includes(named)) showTab(named);
 
 window.OEA = { countyOverlay, countyDetails, cdCountyList, cdCountyRows, drawHeader: () => drawHeader(), fitLabels, moneyLine, moneyBlock, money$, CH, $, el, mark, pcls, dname, dshort, rows, fmt, pct, shape, proj, VW, VH, PRESET, hemicycle, CD, CR, CT, neutral: () => NEUTRAL, readNeutral, showTab: (t) => showTab(t) };
